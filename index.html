@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz Builder — Mercury Style</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#e0e0e0;background:#0a0a0a;font-size:13px;height:100vh;overflow:hidden}
+.app{display:grid;grid-template-columns:320px 1fr;height:100vh}
+
+/* ── LEFT PANEL ── */
+.left{display:flex;flex-direction:column;background:#111;border-right:0.5px solid #222;overflow:hidden}
+.left-top{flex-shrink:0;padding:10px;border-bottom:0.5px solid #222}
+.left-top-row{display:flex;gap:6px;align-items:center}
+.panel-title{font-size:10px;font-weight:600;color:#555;flex:1;text-transform:uppercase;letter-spacing:.08em}
+.add-step-btn{padding:5px 12px;border-radius:6px;border:none;background:#7F77DD;color:#fff;font-size:11px;font-weight:700;cursor:pointer}
+.add-step-btn:hover{background:#9490e8}
+.step-list{flex:1;overflow-y:auto;padding:8px}
+.step-item{display:flex;align-items:center;gap:7px;padding:8px 10px;border-radius:8px;margin-bottom:4px;cursor:pointer;border:0.5px solid transparent;background:#1a1a1a;transition:all .12s}
+.step-item:hover{border-color:#333}
+.step-item.active{border-color:#7F77DD;background:#1e1a3a}
+.step-num{width:22px;height:22px;border-radius:50%;background:#222;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;color:#555;flex-shrink:0}
+.step-item.active .step-num{background:#7F77DD;color:#fff}
+.step-info{flex:1;min-width:0}
+.step-name{font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#ccc}
+.step-item.active .step-name{color:#a09de8}
+.step-type-badge{font-size:9px;color:#444;margin-top:1px}
+.step-actions{display:flex;gap:2px;flex-shrink:0}
+.sib{padding:2px 5px;border:none;background:none;cursor:pointer;color:#444;font-size:12px;border-radius:4px}
+.sib:hover{background:#222;color:#aaa}
+.left-editor{flex-shrink:0;border-top:0.5px solid #222;padding:12px;max-height:320px;overflow-y:auto;background:#0f0f0f}
+
+/* ── EDITOR FIELDS ── */
+.ed-sec{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#444;margin:12px 0 7px;padding-top:10px;border-top:0.5px solid #1e1e1e}
+.ed-sec:first-child{margin-top:0;padding-top:0;border-top:none}
+.fr{margin-bottom:8px}
+.fr label{font-size:11px;color:#555;display:block;margin-bottom:3px}
+.fr input[type=text],.fr input[type=url],.fr input[type=number],.fr textarea,.fr select{width:100%;padding:6px 9px;border:0.5px solid #2a2a2a;border-radius:7px;font-size:12px;font-family:inherit;color:#ccc;background:#161616;outline:none;transition:border .15s}
+.fr input:focus,.fr textarea:focus,.fr select:focus{border-color:#7F77DD}
+.fr textarea{resize:vertical;min-height:52px}
+.fr input[type=color]{width:36px;height:30px;padding:1px;border-radius:6px;border:0.5px solid #2a2a2a;cursor:pointer;background:#161616;flex-shrink:0}
+.color-row{display:flex;gap:6px;align-items:center}
+.color-row input[type=text]{flex:1}
+.opt-row{display:flex;gap:5px;margin-bottom:5px;align-items:center}
+.opt-row input{flex:1;padding:6px 9px;border:0.5px solid #2a2a2a;border-radius:7px;font-size:12px;font-family:inherit;color:#ccc;background:#161616;outline:none}
+.opt-row input:focus{border-color:#7F77DD}
+.rm-btn{padding:3px 7px;border:none;background:none;cursor:pointer;color:#444;font-size:13px;border-radius:4px}
+.rm-btn:hover{background:#1e1e1e;color:#888}
+.add-opt{width:100%;padding:6px;border:0.5px dashed #2a2a2a;background:none;border-radius:7px;font-size:11px;color:#555;cursor:pointer;font-family:inherit;margin-top:3px}
+.add-opt:hover{background:#161616;border-color:#444;color:#aaa}
+.check-row{display:flex;align-items:center;gap:7px;margin-bottom:6px;cursor:pointer;font-size:12px;color:#888}
+.check-row input[type=checkbox]{width:14px;height:14px;cursor:pointer;accent-color:#7F77DD}
+.sub-block{background:#161616;border:0.5px solid #1e1e1e;border-radius:8px;padding:8px;margin-bottom:6px}
+
+/* ── RIGHT PREVIEW ── */
+.right{display:flex;flex-direction:column;background:#080808}
+.preview-bar{padding:8px 16px;border-bottom:0.5px solid #1a1a1a;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;background:#0f0f0f}
+.pbar-left{display:flex;align-items:center;gap:8px}
+.pbar-label{font-size:11px;color:#333;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.pbar-step{font-size:11px;color:#444;padding:3px 8px;background:#161616;border-radius:5px;border:0.5px solid #1e1e1e}
+.pnav{display:flex;gap:4px}
+.pnav-btn{padding:4px 10px;border-radius:6px;border:0.5px solid #222;background:none;color:#555;font-size:12px;cursor:pointer;font-family:inherit}
+.pnav-btn:hover{background:#1a1a1a;color:#aaa}
+.integ-status{font-size:11px;color:#333;display:flex;align-items:center;gap:8px}
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block;margin-right:3px}
+.export-row{display:flex;gap:6px}
+.ebtn{padding:5px 13px;border-radius:7px;border:none;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;color:#fff}
+.preview-frame{flex:1;overflow-y:auto;padding:24px;display:flex;justify-content:center;align-items:flex-start}
+.pv-card{width:100%;max-width:440px}
+
+/* ── PREVIEW STYLES (dark) ── */
+.pv-hero{padding:30px 22px;text-align:center}
+.pv-tag{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:4px 13px;border-radius:20px;margin-bottom:14px}
+.pv-headline{font-size:22px;font-weight:800;line-height:1.25;margin-bottom:10px;white-space:pre-line;color:#fff}
+.pv-sub{font-size:13px;line-height:1.65;margin-bottom:16px;color:#666}
+.pv-event-info{background:rgba(255,255,255,.03);border:0.5px solid rgba(255,255,255,.07);border-radius:10px;padding:12px 14px;margin-bottom:18px;text-align:left}
+.pv-ei-row{display:flex;align-items:flex-start;gap:9px;padding:6px 0;font-size:12px;color:#888;border-bottom:0.5px solid rgba(255,255,255,.04)}
+.pv-ei-row:last-child{border-bottom:none}
+.pv-ei-icon{font-size:13px;flex-shrink:0}
+.pv-cta{display:inline-block;padding:13px 30px;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;border:none;font-family:inherit;color:#fff}
+.pv-cta:hover{opacity:.9}
+.pv-proof-note{font-size:11px;margin-top:12px;color:#333}
+.pv-prog{height:3px;background:rgba(255,255,255,.05)}
+.pv-prog-bar{height:100%;border-radius:2px;transition:width .3s}
+.pv-qwrap{padding:20px 22px}
+.pv-qtext{font-size:14px;font-weight:700;margin-bottom:12px;line-height:1.4;color:#fff}
+.pv-opt{display:block;width:100%;text-align:left;padding:10px 14px;margin-bottom:8px;border-radius:9px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03);cursor:pointer;font-size:13px;font-family:inherit;color:#aaa;transition:all .12s}
+.pv-opt:hover{border-color:#7F77DD;background:rgba(127,119,221,.12);color:#a09de8}
+.pv-nav{display:flex;gap:8px;justify-content:flex-end;margin-top:12px;padding-top:12px;border-top:0.5px solid rgba(255,255,255,.05)}
+.pv-btn-m{padding:9px 18px;border-radius:8px;border:none;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;color:#fff}
+.pv-btn-m:hover{opacity:.9}
+.pv-btn-b{padding:9px 12px;border-radius:8px;border:0.5px solid rgba(255,255,255,.1);background:none;font-size:13px;cursor:pointer;font-family:inherit;color:#555}
+.pv-btn-b:hover{background:rgba(255,255,255,.04);color:#888}
+.pv-vsl{padding:18px 22px}
+.pv-vsl-frame{width:100%;aspect-ratio:16/9;border-radius:10px;background:#111;display:flex;align-items:center;justify-content:center;margin-bottom:12px;border:0.5px solid #1e1e1e;overflow:hidden}
+.pv-vsl-frame iframe{width:100%;height:100%;border:none}
+.pv-proof{padding:18px 22px}
+.pv-proof-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.pv-proof-card{background:#161616;border-radius:8px;overflow:hidden;border:0.5px solid #1e1e1e}
+.pv-proof-img{width:100%;aspect-ratio:4/3;background:#1e1e1e;display:flex;align-items:center;justify-content:center;font-size:10px;color:#333;overflow:hidden}
+.pv-proof-img img{width:100%;height:100%;object-fit:cover}
+.pv-proof-leg{padding:5px 7px;font-size:10px;color:#555;line-height:1.4}
+.pv-copy{padding:18px 22px}
+.pv-checklist{list-style:none;margin-bottom:12px}
+.pv-checklist li{padding:6px 0;font-size:12px;color:#888;border-bottom:0.5px solid rgba(255,255,255,.04);display:flex;align-items:center;gap:8px}
+.pv-checklist li:before{content:'';width:15px;height:15px;border-radius:50%;background:rgba(99,153,34,.15);border:1px solid #3B6D11;flex-shrink:0}
+.pv-capture{padding:18px 22px}
+.pv-field{margin-bottom:10px}
+.pv-field label{font-size:11px;color:#555;display:block;margin-bottom:3px;font-weight:600}
+.pv-field input{width:100%;padding:9px 12px;border:1px solid rgba(255,255,255,.08);border-radius:8px;background:rgba(255,255,255,.03);font-size:13px;color:#888;font-family:inherit}
+.pv-pitch{padding:18px 22px}
+.pv-countdown{background:#141414;border-radius:10px;padding:14px;text-align:center;margin-bottom:12px;border:0.5px solid #1e1e1e}
+.pv-cd-label{font-size:9px;color:#444;text-transform:uppercase;letter-spacing:.06em;margin-bottom:7px}
+.pv-cd-nums{display:flex;justify-content:center;gap:14px}
+.pv-cd-num{text-align:center}
+.pv-cd-val{font-size:22px;font-weight:800;color:#fff}
+.pv-cd-unit{font-size:9px;color:#444;text-transform:uppercase}
+.pv-offer-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:10px}
+.pv-offer-card{background:#141414;border-radius:10px;padding:13px;border:0.5px solid rgba(255,255,255,.08);text-align:center}
+.pv-offer-card.vip{border-color:#F59E0B;background:#110d00}
+.pv-oc-label{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:5px}
+.pv-oc-price{font-size:20px;font-weight:800;color:#fff;margin-bottom:4px}
+.pv-oc-old{font-size:11px;color:#444;text-decoration:line-through;margin-bottom:6px}
+.pv-oc-btn{width:100%;padding:8px;border-radius:8px;border:none;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;color:#fff}
+.pv-mentor{padding:18px 22px;text-align:center}
+.pv-mentor-img{width:78px;height:78px;border-radius:50%;background:#1a1a1a;display:flex;align-items:center;justify-content:center;font-size:28px;margin:0 auto 10px;overflow:hidden}
+.pv-stats{display:grid;grid-template-columns:1fr 1fr;gap:7px;width:100%;margin-bottom:12px}
+.pv-stat{background:#141414;border-radius:8px;padding:9px;text-align:center;border:0.5px solid #1e1e1e}
+.pv-stat-val{font-size:15px;font-weight:800;color:#fff}
+.pv-stat-label{font-size:10px;color:#444;margin-top:1px}
+.pv-quote{background:#141414;border-left:3px solid #7F77DD;border-radius:0 8px 8px 0;padding:10px 13px;font-size:12px;color:#666;font-style:italic;line-height:1.6;width:100%;text-align:left}
+.pv-image{padding:18px 22px}
+.pv-img-holder{width:100%;aspect-ratio:16/9;border-radius:10px;background:#141414;display:flex;align-items:center;justify-content:center;border:0.5px solid #1e1e1e;margin-bottom:10px;overflow:hidden}
+.pv-img-holder img{width:100%;height:100%;object-fit:cover}
+.pv-inaction{padding:18px 22px}
+.pv-ia-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:12px}
+.pv-ia-card{background:#141414;border-radius:8px;padding:10px;text-align:center;border:0.5px solid #1e1e1e}
+.pv-ia-val{font-size:16px;font-weight:800;color:#E24B4A}
+.pv-ia-label{font-size:10px;color:#444;margin-top:1px}
+.pv-reframe{background:rgba(127,119,221,.08);border:0.5px solid rgba(127,119,221,.2);border-radius:8px;padding:10px;font-size:12px;color:#7F77DD;line-height:1.6}
+
+/* ADD MODAL */
+#add-modal{display:none;position:fixed;z-index:100;top:50px;left:10px;width:290px;background:#111;border:0.5px solid #2a2a2a;border-radius:12px;padding:14px;box-shadow:0 16px 48px rgba(0,0,0,.6)}
+.modal-title{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#444;margin-bottom:10px}
+.modal-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.modal-type-btn{padding:9px 8px;border-radius:8px;cursor:pointer;font-family:inherit;text-align:left;border:0.5px solid transparent;background:#161616;transition:all .12s}
+.modal-type-btn:hover{border-color:var(--c)}
+.modal-type-btn .tl{font-size:11px;font-weight:700}
+.modal-type-btn .td{font-size:10px;color:#444;margin-top:2px}
+.modal-cancel{width:100%;margin-top:8px;padding:7px;border-radius:7px;border:0.5px solid #222;background:none;font-size:11px;cursor:pointer;font-family:inherit;color:#555}
+.modal-cancel:hover{background:#161616;color:#888}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- LEFT -->
+  <div class="left">
+    <div class="left-top">
+      <div class="left-top-row">
+        <span class="panel-title">Steps do funil</span>
+        <button class="add-step-btn" onclick="openModal()">+ Step</button>
+      </div>
+    </div>
+    <div class="step-list" id="step-list"></div>
+    <div class="left-editor" id="left-editor"></div>
+  </div>
+
+  <!-- RIGHT -->
+  <div class="right">
+    <div class="preview-bar">
+      <div class="pbar-left">
+        <span class="pbar-label">Preview</span>
+        <span class="pbar-step" id="pbar-step"></span>
+        <div class="pnav">
+          <button class="pnav-btn" onclick="pvPrev()">←</button>
+          <button class="pnav-btn" onclick="pvNext()">→</button>
+        </div>
+        <div class="integ-status" id="integ-status"></div>
+      </div>
+      <div class="export-row">
+        <button class="ebtn" style="background:#27500A" onclick="exportHTML()">⬇ Baixar HTML</button>
+        <button class="ebtn" style="background:#26215C" onclick="exportJSON()">⬇ JSON</button>
+        <button class="ebtn" style="background:#3C3489" onclick="importJSON()">↑ Importar</button>
+      </div>
+    </div>
+    <div class="preview-frame">
+      <div class="pv-card" id="pv-card"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ADD STEP MODAL -->
+<div id="add-modal">
+  <div class="modal-title">Tipo de step</div>
+  <div class="modal-grid" id="modal-grid"></div>
+  <button class="modal-cancel" onclick="closeModal()">Cancelar</button>
+</div>
+
+<script>
+const TYPES = {
+  hero:     {label:"Hero",      color:"#7F77DD", desc:"Headline + evento + CTA"},
+  question: {label:"Pergunta",  color:"#1D9E75", desc:"Múltipla escolha"},
+  vsl:      {label:"Vídeo VSL", color:"#D85A30", desc:"Player de vídeo"},
+  proof:    {label:"Prova",     color:"#F59E0B", desc:"Grid de prints/cases"},
+  copy:     {label:"Texto",     color:"#378ADD", desc:"Copy + checklist"},
+  capture:  {label:"Captura",   color:"#D4537E", desc:"Formulário de lead"},
+  pitch:    {label:"Pitch",     color:"#E24B4A", desc:"Oferta + checkout"},
+  mentor:   {label:"Autoridade",color:"#AFA9EC", desc:"Bio + stats + foto"},
+  image:    {label:"Imagem",    color:"#5DCAA5", desc:"Imagem + legenda"},
+  inaction: {label:"Inação",    color:"#EF9F27", desc:"Custo da inação"},
+};
+
+const DEFAULTS = {
+  hero:     {tag:"QUIZ GRATUITO",headline:"Descubra qual é o seu perfil\ne o seu próximo passo",sub:"Responda 5 perguntas e receba um diagnóstico personalizado — sem enrolação.",cta:"Descobrir meu perfil agora →",proof:"+2.400 pessoas já fizeram esse quiz",accent:"#7F77DD",showEvent:true,eventDate:"Domingo, 12/04 · 09h às 15h",eventLocal:"São Paulo — Avenida Paulista",eventVagas:"Limitadas a 20 participantes",eventDuration:"1 dia de imersão — sem enrolação"},
+  question: {question:"Sua pergunta aqui",options:["Opção A","Opção B","Opção C"]},
+  vsl:      {url:"",title:"Título do vídeo",desc:"Descrição abaixo do player."},
+  proof:    {title:"Resultados reais",proofs:[{url:"",leg:"Legenda do case"},{url:"",leg:"Outro resultado"}]},
+  copy:     {title:"Título do bloco",body:"Seu texto persuasivo aqui.",checklist:["Entrega 1","Entrega 2","Entrega 3"]},
+  capture:  {title:"Quase lá! Preencha para ver seu resultado:",sub:"Seus dados são 100% seguros.",fields:{name:true,whatsapp:true,email:false,instagram:false}},
+  pitch:    {urgency:"⚡ Preço sobe amanhã às 23:59",accent:"#7F77DD",offers:[{label:"PADRÃO",price:"R$ 97",oldPrice:"R$ 197",cta:"Garantir minha vaga",url:"",vip:false}]},
+  mentor:   {name:"Nome do Mentor",bio:"Bio curta aqui.",foto:"",stats:[{val:"10+",label:"Anos"},{val:"2k+",label:"Alunos"}],quote:"Frase impactante do mentor."},
+  image:    {url:"",title:"",caption:""},
+  inaction: {title:"Enquanto você espera, o relógio corre contra você.",weekly:"R$ 7.500",monthly:"R$ 30.000",quarterly:"R$ 90.000",reframe:"Você não é o problema. O problema é a ausência de um sistema estruturado."},
+};
+
+let integ = {pixelId:"",webhookUrl:"",webhookOn:{lead:true,result:false},webhookData:{lead:true,result:true,score:true,utm:true}};
+
+let steps = [
+  {id:1, type:"hero",     name:"Tela de entrada",  data:JSON.parse(JSON.stringify(DEFAULTS.hero))},
+  {id:2, type:"question", name:"Mapeamento 1",      data:{question:"Qual dessas opções melhor descreve onde você está hoje?",options:["Especialista com conhecimento mas sem processo de vendas","Já tentei monetizar mas não escalou","Empresário querendo estruturar nova área","Estou começando do zero"]}},
+  {id:3, type:"question", name:"Qualificação",      data:{question:"Qual é o seu faturamento mensal médio hoje?",options:["Menos de R$ 5.000","Entre R$ 5.000 e R$ 15.000","Entre R$ 15.000 e R$ 30.000","Acima de R$ 30.000"]}},
+  {id:4, type:"inaction", name:"Custo da Inação",   data:JSON.parse(JSON.stringify(DEFAULTS.inaction))},
+  {id:5, type:"vsl",      name:"Vídeo Explicativo", data:JSON.parse(JSON.stringify(DEFAULTS.vsl))},
+  {id:6, type:"proof",    name:"Prova Social",      data:{title:"Resultados reais de quem já passou por aqui",proofs:[{url:"",leg:"R$ 9.996 em vendas"},{url:"",leg:"Primeira mentoria vendida"},{url:"",leg:"+R$ 20k em 30 dias"},{url:"",leg:"Estrutura pronta em 1 dia"}]}},
+  {id:7, type:"mentor",   name:"Autoridade",        data:{name:"Nome do Mentor",bio:"Fundador da empresa. Mais de 10 anos no mercado digital, formou mais de 2.000 profissionais.",foto:"",stats:[{val:"10+",label:"Anos"},{val:"2.000+",label:"Alunos"},{val:"R$ 30M+",label:"Gerados"},{val:"60+",label:"Eventos"}],quote:"Eu não ensino teoria. Eu sento do seu lado e construo junto."}},
+  {id:8, type:"capture",  name:"Captura de Lead",   data:JSON.parse(JSON.stringify(DEFAULTS.capture))},
+  {id:9, type:"pitch",    name:"Pitch Final",       data:{urgency:"⚡ Preço sobe amanhã às 23:59",accent:"#7F77DD",offers:[{label:"PADRÃO",price:"R$ 97",oldPrice:"R$ 197",cta:"Garantir minha vaga",url:"",vip:false},{label:"VIP",price:"R$ 197",oldPrice:"R$ 397",cta:"Quero o VIP",url:"",vip:true}]}},
+];
+
+let activeStep = 0, pvStep = 0, cdInterval = null;
+
+/* ── STEP LIST ── */
+function renderStepList() {
+  document.getElementById('step-list').innerHTML = steps.map((s,i) => `
+    <div class="step-item${activeStep===i?' active':''}" onclick="selStep(${i})">
+      <div class="step-num">${i+1}</div>
+      <div class="step-info">
+        <div class="step-name">${s.name}</div>
+        <div class="step-type-badge" style="color:${TYPES[s.type]?.color||'#555'}">${TYPES[s.type]?.label||s.type}</div>
+      </div>
+      <div class="step-actions">
+        <button class="sib" onclick="event.stopPropagation();mvStep(${i},-1)" title="subir">↑</button>
+        <button class="sib" onclick="event.stopPropagation();mvStep(${i},1)" title="descer">↓</button>
+        <button class="sib" onclick="event.stopPropagation();dupStep(${i})" title="duplicar">⧉</button>
+        <button class="sib" onclick="event.stopPropagation();delStep(${i})" title="remover">×</button>
+      </div>
+    </div>`).join('');
+}
+
+function selStep(i){activeStep=i;pvStep=i;renderStepList();renderEditor();renderPreview();}
+function mvStep(i,d){const j=i+d;if(j<0||j>=steps.length)return;[steps[i],steps[j]]=[steps[j],steps[i]];if(activeStep===i)activeStep=j;else if(activeStep===j)activeStep=i;pvStep=activeStep;renderStepList();renderEditor();renderPreview();}
+function delStep(i){if(steps.length<=1)return;steps.splice(i,1);if(activeStep>=steps.length)activeStep=steps.length-1;pvStep=activeStep;renderStepList();renderEditor();renderPreview();}
+function dupStep(i){const clone=JSON.parse(JSON.stringify(steps[i]));clone.id=Date.now();clone.name+=' (cópia)';steps.splice(i+1,0,clone);activeStep=i+1;pvStep=i+1;renderStepList();renderEditor();renderPreview();}
+function pvPrev(){if(pvStep>0){pvStep--;activeStep=pvStep;renderStepList();renderEditor();renderPreview();}}
+function pvNext(){if(pvStep<steps.length-1){pvStep++;activeStep=pvStep;renderStepList();renderEditor();renderPreview();}}
+
+/* ── MODAL ── */
+function openModal(){
+  document.getElementById('modal-grid').innerHTML = Object.entries(TYPES).map(([k,v])=>`
+    <button class="modal-type-btn" style="--c:${v.color}" onclick="addStep('${k}')">
+      <div class="tl" style="color:${v.color}">${v.label}</div>
+      <div class="td">${v.desc}</div>
+    </button>`).join('');
+  document.getElementById('add-modal').style.display='block';
+}
+function closeModal(){document.getElementById('add-modal').style.display='none';}
+document.addEventListener('click',e=>{const m=document.getElementById('add-modal');if(m.style.display==='block'&&!m.contains(e.target)&&!e.target.classList.contains('add-step-btn'))closeModal();});
+
+function addStep(type){
+  closeModal();
+  const ns={id:Date.now(),type,name:TYPES[type].label,data:JSON.parse(JSON.stringify(DEFAULTS[type]||{}))};
+  steps.splice(activeStep+1,0,ns);activeStep++;pvStep=activeStep;
+  renderStepList();renderEditor();renderPreview();
+}
+
+/* ── EDITOR ── */
+function D(){return steps[activeStep].data;}
+function rp(){renderPreview();}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+function renderEditor(){
+  const ed=document.getElementById('left-editor');
+  if(!steps.length){ed.innerHTML='';return;}
+  const s=steps[activeStep],d=s.data;
+  let h=`<div class="ed-sec" style="margin-top:0;padding-top:0;border-top:none">Step ${activeStep+1} — ${TYPES[s.type]?.label}</div>`;
+  h+=`<div class="fr"><label>Nome do step</label><input type="text" value="${esc(s.name)}" oninput="steps[activeStep].name=this.value;renderStepList()" /></div>`;
+
+  if(s.type==='hero'){
+    h+=`
+    <div class="fr"><label>Tag / badge</label><input type="text" value="${esc(d.tag)}" oninput="D().tag=this.value;rp()" /></div>
+    <div class="fr"><label>Headline (Enter = nova linha)</label><textarea oninput="D().headline=this.value;rp()">${esc(d.headline)}</textarea></div>
+    <div class="fr"><label>Subtítulo</label><textarea oninput="D().sub=this.value;rp()">${esc(d.sub)}</textarea></div>
+    <div class="fr"><label>Texto do botão CTA</label><input type="text" value="${esc(d.cta)}" oninput="D().cta=this.value;rp()" /></div>
+    <div class="fr"><label>Prova social (abaixo do botão)</label><input type="text" value="${esc(d.proof)}" oninput="D().proof=this.value;rp()" /></div>
+    <div class="fr"><label>Cor de destaque</label><div class="color-row"><input type="color" value="${d.accent||'#7F77DD'}" oninput="D().accent=this.value;rp()" /><input type="text" value="${esc(d.accent||'#7F77DD')}" oninput="D().accent=this.value;rp()" /></div></div>
+    <div class="ed-sec">Informações do evento</div>
+    <label class="check-row"><input type="checkbox" ${d.showEvent?'checked':''} onchange="D().showEvent=this.checked;rp()" /> Mostrar bloco de evento</label>
+    <div id="ev-fields" style="${d.showEvent?'':'display:none'}">
+      <div class="fr"><label>📅 Data</label><input type="text" value="${esc(d.eventDate)}" placeholder="Domingo, 12/04 · 09h às 15h" oninput="D().eventDate=this.value;rp()" /></div>
+      <div class="fr"><label>📍 Local</label><input type="text" value="${esc(d.eventLocal)}" placeholder="São Paulo — Avenida Paulista" oninput="D().eventLocal=this.value;rp()" /></div>
+      <div class="fr"><label>🎯 Vagas</label><input type="text" value="${esc(d.eventVagas)}" placeholder="Limitadas a 20 participantes" oninput="D().eventVagas=this.value;rp()" /></div>
+      <div class="fr"><label>⏱️ Duração</label><input type="text" value="${esc(d.eventDuration)}" placeholder="1 dia de imersão — sem enrolação" oninput="D().eventDuration=this.value;rp()" /></div>
+    </div>`;
+    setTimeout(()=>{
+      const cb=ed.querySelector('input[type=checkbox]');
+      if(cb)cb.onchange=function(){D().showEvent=this.checked;document.getElementById('ev-fields').style.display=this.checked?'':'none';rp();};
+    },0);
+
+  } else if(s.type==='question'){
+    h+=`<div class="fr"><label>Texto da pergunta</label><textarea oninput="D().question=this.value;rp()">${esc(d.question)}</textarea></div>`;
+    h+=`<div class="ed-sec">Opções de resposta</div><div id="opts-ed">`;
+    (d.options||[]).forEach((o,oi)=>{ h+=`<div class="opt-row"><input type="text" value="${esc(o)}" oninput="D().options[${oi}]=this.value;rp()" /><button class="rm-btn" onclick="rmOpt(${oi})">×</button></div>`; });
+    h+=`</div><button class="add-opt" onclick="addOpt()">+ adicionar opção</button>`;
+
+  } else if(s.type==='vsl'){
+    h+=`
+    <div class="fr"><label>URL do vídeo (Vimeo / YouTube embed)</label><input type="url" value="${esc(d.url)}" placeholder="https://player.vimeo.com/video/..." oninput="D().url=this.value;rp()" /></div>
+    <div class="fr"><label>Título abaixo do player</label><input type="text" value="${esc(d.title)}" oninput="D().title=this.value;rp()" /></div>
+    <div class="fr"><label>Descrição</label><textarea oninput="D().desc=this.value;rp()">${esc(d.desc)}</textarea></div>`;
+
+  } else if(s.type==='proof'){
+    h+=`<div class="fr"><label>Título da seção</label><input type="text" value="${esc(d.title)}" oninput="D().title=this.value;rp()" /></div>`;
+    h+=`<div class="ed-sec">Prints / Cases</div>`;
+    (d.proofs||[]).forEach((p,pi)=>{ h+=`<div class="sub-block">
+      <div class="fr"><label>URL da imagem ${pi+1}</label><input type="url" value="${esc(p.url)}" placeholder="https://..." oninput="D().proofs[${pi}].url=this.value;rp()" /></div>
+      <div class="opt-row"><input type="text" value="${esc(p.leg)}" placeholder="Legenda curta" oninput="D().proofs[${pi}].leg=this.value;rp()" /><button class="rm-btn" onclick="rmProof(${pi})">×</button></div>
+    </div>`; });
+    h+=`<button class="add-opt" onclick="addProof()">+ adicionar print</button>`;
+
+  } else if(s.type==='copy'){
+    h+=`
+    <div class="fr"><label>Título</label><input type="text" value="${esc(d.title)}" oninput="D().title=this.value;rp()" /></div>
+    <div class="fr"><label>Corpo do texto</label><textarea rows="4" oninput="D().body=this.value;rp()">${esc(d.body)}</textarea></div>
+    <div class="ed-sec">Checklist (opcional)</div><div id="check-ed">`;
+    (d.checklist||[]).forEach((c,ci)=>{ h+=`<div class="opt-row"><input type="text" value="${esc(c)}" oninput="D().checklist[${ci}]=this.value;rp()" /><button class="rm-btn" onclick="rmCheck(${ci})">×</button></div>`; });
+    h+=`</div><button class="add-opt" onclick="addCheck()">+ item</button>`;
+
+  } else if(s.type==='capture'){
+    h+=`
+    <div class="fr"><label>Título</label><input type="text" value="${esc(d.title)}" oninput="D().title=this.value;rp()" /></div>
+    <div class="fr"><label>Subtítulo</label><input type="text" value="${esc(d.sub)}" oninput="D().sub=this.value;rp()" /></div>
+    <div class="ed-sec">Campos ativos</div>`;
+    [['name','Nome completo'],['whatsapp','WhatsApp'],['email','E-mail'],['instagram','Instagram']].forEach(([k,l])=>{
+      h+=`<label class="check-row"><input type="checkbox" ${d.fields?.[k]?'checked':''} onchange="D().fields['${k}']=this.checked;rp()" /> ${l}</label>`;
+    });
+
+  } else if(s.type==='pitch'){
+    h+=`
+    <div class="fr"><label>Texto de urgência</label><input type="text" value="${esc(d.urgency)}" oninput="D().urgency=this.value;rp()" /></div>
+    <div class="fr"><label>Cor de destaque</label><div class="color-row"><input type="color" value="${d.accent||'#7F77DD'}" oninput="D().accent=this.value;rp()" /><input type="text" value="${esc(d.accent||'#7F77DD')}" oninput="D().accent=this.value;rp()" /></div></div>
+    <div class="ed-sec">Ofertas / Checkouts</div>`;
+    (d.offers||[]).forEach((o,oi)=>{ h+=`<div class="sub-block">
+      <div class="fr"><label>Label (ex: PADRÃO / VIP)</label><input type="text" value="${esc(o.label)}" oninput="D().offers[${oi}].label=this.value;rp()" /></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+        <div class="fr"><label>Preço</label><input type="text" value="${esc(o.price)}" oninput="D().offers[${oi}].price=this.value;rp()" /></div>
+        <div class="fr"><label>De (riscado)</label><input type="text" value="${esc(o.oldPrice)}" oninput="D().offers[${oi}].oldPrice=this.value;rp()" /></div>
+      </div>
+      <div class="fr"><label>Texto do botão</label><input type="text" value="${esc(o.cta)}" oninput="D().offers[${oi}].cta=this.value;rp()" /></div>
+      <div class="fr"><label>URL do checkout</label><input type="url" value="${esc(o.url)}" placeholder="https://pay..." oninput="D().offers[${oi}].url=this.value" /></div>
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <label class="check-row" style="margin-bottom:0"><input type="checkbox" ${o.vip?'checked':''} onchange="D().offers[${oi}].vip=this.checked;rp()" /> Estilo VIP (dourado)</label>
+        <button class="rm-btn" onclick="rmOffer(${oi})">× remover</button>
+      </div>
+    </div>`; });
+    h+=`<button class="add-opt" onclick="addOffer()">+ oferta</button>`;
+
+  } else if(s.type==='mentor'){
+    h+=`
+    <div class="fr"><label>Nome</label><input type="text" value="${esc(d.name)}" oninput="D().name=this.value;rp()" /></div>
+    <div class="fr"><label>URL da foto</label><input type="url" value="${esc(d.foto)}" placeholder="https://..." oninput="D().foto=this.value;rp()" /></div>
+    <div class="fr"><label>Bio</label><textarea oninput="D().bio=this.value;rp()">${esc(d.bio)}</textarea></div>
+    <div class="fr"><label>Citação / frase de impacto</label><textarea oninput="D().quote=this.value;rp()">${esc(d.quote)}</textarea></div>
+    <div class="ed-sec">Estatísticas</div>`;
+    (d.stats||[]).forEach((st,si)=>{ h+=`<div class="opt-row"><input type="text" value="${esc(st.val)}" placeholder="Valor" oninput="D().stats[${si}].val=this.value;rp()" style="width:60px;flex:0 0 60px" /><input type="text" value="${esc(st.label)}" placeholder="Label" oninput="D().stats[${si}].label=this.value;rp()" /><button class="rm-btn" onclick="rmStat(${si})">×</button></div>`; });
+    h+=`<button class="add-opt" onclick="addStat()">+ estatística</button>`;
+
+  } else if(s.type==='image'){
+    h+=`
+    <div class="fr"><label>URL da imagem</label><input type="url" value="${esc(d.url)}" placeholder="https://..." oninput="D().url=this.value;rp()" /></div>
+    <div class="fr"><label>Título (opcional)</label><input type="text" value="${esc(d.title)}" oninput="D().title=this.value;rp()" /></div>
+    <div class="fr"><label>Legenda</label><input type="text" value="${esc(d.caption)}" oninput="D().caption=this.value;rp()" /></div>`;
+
+  } else if(s.type==='inaction'){
+    h+=`
+    <div class="fr"><label>Título</label><textarea oninput="D().title=this.value;rp()">${esc(d.title)}</textarea></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+      <div class="fr"><label>Perda semanal</label><input type="text" value="${esc(d.weekly)}" oninput="D().weekly=this.value;rp()" /></div>
+      <div class="fr"><label>Perda mensal</label><input type="text" value="${esc(d.monthly)}" oninput="D().monthly=this.value;rp()" /></div>
+      <div class="fr"><label>Perda trimestral</label><input type="text" value="${esc(d.quarterly)}" oninput="D().quarterly=this.value;rp()" /></div>
+    </div>
+    <div class="fr"><label>Frase de reframe</label><textarea oninput="D().reframe=this.value;rp()">${esc(d.reframe)}</textarea></div>`;
+  }
+
+  // Integração sempre disponível
+  h+=`<div class="ed-sec">Pixel & Webhook</div>
+  <div class="fr"><label>Meta Pixel ID</label><input type="text" value="${esc(integ.pixelId)}" placeholder="ex: 1234567890" oninput="integ.pixelId=this.value;updateIntegStatus()" /></div>
+  <div class="fr"><label>URL do Webhook (N8N / Make / Zapier)</label><input type="url" value="${esc(integ.webhookUrl)}" placeholder="https://hook.n8n.io/..." oninput="integ.webhookUrl=this.value;updateIntegStatus()" /></div>
+  <div class="fr"><label>Disparar quando</label>
+    <div style="display:flex;gap:8px;margin-top:4px">
+      <label class="check-row" style="margin-bottom:0"><input type="checkbox" ${integ.webhookOn.lead?'checked':''} onchange="integ.webhookOn.lead=this.checked" /> Ao capturar lead</label>
+      <label class="check-row" style="margin-bottom:0"><input type="checkbox" ${integ.webhookOn.result?'checked':''} onchange="integ.webhookOn.result=this.checked" /> Ao ver pitch</label>
+    </div>
+  </div>`;
+
+  ed.innerHTML = h;
+}
+
+function addOpt(){D().options.push('Nova opção');renderEditor();rp();}
+function rmOpt(i){D().options.splice(i,1);renderEditor();rp();}
+function addProof(){D().proofs.push({url:'',leg:''});renderEditor();rp();}
+function rmProof(i){D().proofs.splice(i,1);renderEditor();rp();}
+function addCheck(){if(!D().checklist)D().checklist=[];D().checklist.push('Novo item');renderEditor();rp();}
+function rmCheck(i){D().checklist.splice(i,1);renderEditor();rp();}
+function addOffer(){D().offers.push({label:'NOVO',price:'R$ 0',oldPrice:'',cta:'Comprar',url:'',vip:false});renderEditor();rp();}
+function rmOffer(i){D().offers.splice(i,1);renderEditor();rp();}
+function addStat(){D().stats.push({val:'0+',label:'Label'});renderEditor();rp();}
+function rmStat(i){D().stats.splice(i,1);renderEditor();rp();}
+
+function updateIntegStatus(){
+  const el=document.getElementById('integ-status');
+  const parts=[];
+  if(integ.pixelId) parts.push(`<span class="dot" style="background:#639922"></span>Pixel`);
+  if(integ.webhookUrl) parts.push(`<span class="dot" style="background:#639922"></span>Webhook`);
+  el.innerHTML=parts.join(' ') || '<span style="color:#2a2a2a">sem integração</span>';
+}
+
+/* ── PREVIEW ── */
+function getAcc(){return steps.find(s=>s.type==='hero')?.data?.accent||'#7F77DD';}
+function navHtml(){
+  const a=getAcc();
+  return `<div class="pv-nav">
+    ${pvStep>0?`<button class="pv-btn-b" onclick="pvPrev()">← Voltar</button>`:''}
+    ${pvStep<steps.length-1?`<button class="pv-btn-m" style="background:${a}" onclick="pvNext()">Avançar →</button>`:''}
+  </div>`;
+}
+
+function renderPreview(){
+  const card=document.getElementById('pv-card');
+  document.getElementById('pbar-step').textContent=`${pvStep+1} / ${steps.length}`;
+  if(!steps.length){card.innerHTML='';return;}
+  if(cdInterval){clearInterval(cdInterval);cdInterval=null;}
+  const s=steps[pvStep],d=s.data,a=getAcc();
+
+  if(s.type==='hero'){
+    const pa=d.accent||a;
+    const ei=d.showEvent&&(d.eventDate||d.eventLocal||d.eventVagas||d.eventDuration)?`
+      <div class="pv-event-info">
+        ${d.eventDate?`<div class="pv-ei-row"><span class="pv-ei-icon">📅</span><span>${d.eventDate}</span></div>`:''}
+        ${d.eventLocal?`<div class="pv-ei-row"><span class="pv-ei-icon">📍</span><span>${d.eventLocal}</span></div>`:''}
+        ${d.eventVagas?`<div class="pv-ei-row"><span class="pv-ei-icon">🎯</span><span>${d.eventVagas}</span></div>`:''}
+        ${d.eventDuration?`<div class="pv-ei-row"><span class="pv-ei-icon">⏱️</span><span>${d.eventDuration}</span></div>`:''}
+      </div>`:'';
+    card.innerHTML=`<div class="pv-hero">
+      ${d.tag?`<span class="pv-tag" style="background:${pa}22;color:${pa};border:1px solid ${pa}44">${d.tag}</span>`:''}
+      <div class="pv-headline">${(d.headline||'').replace(/\n/g,'<br>')}</div>
+      <div class="pv-sub">${d.sub||''}</div>
+      ${ei}
+      <button class="pv-cta" style="background:${pa}" onclick="pvNext()">${d.cta||'Começar →'}</button>
+      ${d.proof?`<div class="pv-proof-note">${d.proof}</div>`:''}
+    </div>`;
+
+  } else if(s.type==='question'){
+    const total=steps.length;
+    card.innerHTML=`
+      <div class="pv-prog"><div class="pv-prog-bar" style="width:${Math.round((pvStep+1)/total*100)}%;background:${a}"></div></div>
+      <div class="pv-qwrap">
+        <div class="pv-qtext">${d.question||''}</div>
+        ${(d.options||[]).map(o=>`<button class="pv-opt" onclick="pvNext()">${o}</button>`).join('')}
+        ${navHtml()}
+      </div>`;
+
+  } else if(s.type==='vsl'){
+    card.innerHTML=`<div class="pv-vsl">
+      <div class="pv-vsl-frame">${d.url?`<iframe src="${d.url}" allow="autoplay;fullscreen"></iframe>`:`<div style="color:#2a2a2a;font-size:40px">▶</div>`}</div>
+      ${d.title?`<div style="font-size:14px;font-weight:700;color:#fff;margin-bottom:6px">${d.title}</div>`:''}
+      ${d.desc?`<div style="font-size:12px;color:#555;line-height:1.6;margin-bottom:12px">${d.desc}</div>`:''}
+      ${navHtml()}
+    </div>`;
+
+  } else if(s.type==='proof'){
+    card.innerHTML=`<div class="pv-proof">
+      ${d.title?`<div style="font-size:14px;font-weight:700;color:#fff;margin-bottom:12px">${d.title}</div>`:''}
+      <div class="pv-proof-grid">${(d.proofs||[]).map(p=>`<div class="pv-proof-card">
+        <div class="pv-proof-img">${p.url?`<img src="${p.url}" style="width:100%;height:100%;object-fit:cover" onerror="this.style.display='none'" />`:'imagem'}</div>
+        ${p.leg?`<div class="pv-proof-leg">${p.leg}</div>`:''}
+      </div>`).join('')}</div>
+      ${navHtml()}
+    </div>`;
+
+  } else if(s.type==='copy'){
+    card.innerHTML=`<div class="pv-copy">
+      ${d.title?`<div style="font-size:15px;font-weight:700;color:#fff;margin-bottom:10px;line-height:1.4">${d.title}</div>`:''}
+      ${d.body?`<div style="font-size:12px;color:#666;line-height:1.7;margin-bottom:12px">${d.body}</div>`:''}
+      ${d.checklist?.length?`<ul class="pv-checklist">${d.checklist.map(c=>`<li>${c}</li>`).join('')}</ul>`:''}
+      ${navHtml()}
+    </div>`;
+
+  } else if(s.type==='capture'){
+    card.innerHTML=`<div class="pv-capture">
+      ${d.title?`<div style="font-size:15px;font-weight:700;color:#fff;margin-bottom:4px">${d.title}</div>`:''}
+      ${d.sub?`<div style="font-size:12px;color:#555;margin-bottom:14px">${d.sub}</div>`:''}
+      ${d.fields?.name?`<div class="pv-field"><label>Nome completo</label><input type="text" placeholder="Seu nome"></div>`:''}
+      ${d.fields?.whatsapp?`<div class="pv-field"><label>WhatsApp</label><input type="tel" placeholder="(11) 9 0000-0000"></div>`:''}
+      ${d.fields?.email?`<div class="pv-field"><label>E-mail</label><input type="email" placeholder="seu@email.com"></div>`:''}
+      ${d.fields?.instagram?`<div class="pv-field"><label>Instagram</label><input type="text" placeholder="@usuario"></div>`:''}
+      <button class="pv-btn-m" style="width:100%;margin-top:8px;background:${a}" onclick="pvNext()">Ver meu resultado →</button>
+      ${integ.webhookUrl?`<div style="font-size:10px;color:#2a2a2a;text-align:center;margin-top:6px">→ Webhook disparado ao confirmar</div>`:''}
+      ${integ.pixelId?`<div style="font-size:10px;color:#2a2a2a;text-align:center">→ Pixel: Lead</div>`:''}
+    </div>`;
+
+  } else if(s.type==='pitch'){
+    const pa=d.accent||a;
+    card.innerHTML=`<div class="pv-pitch">
+      ${d.urgency?`<div style="padding:9px 13px;border-radius:8px;font-size:12px;font-weight:700;text-align:center;margin-bottom:12px;background:${pa}18;color:${pa};border:0.5px solid ${pa}33">${d.urgency}</div>`:''}
+      <div class="pv-countdown">
+        <div class="pv-cd-label">Oferta expira em</div>
+        <div class="pv-cd-nums">
+          <div class="pv-cd-num"><div class="pv-cd-val" id="cdh">08</div><div class="pv-cd-unit">horas</div></div>
+          <div class="pv-cd-num"><div class="pv-cd-val" id="cdm">42</div><div class="pv-cd-unit">min</div></div>
+          <div class="pv-cd-num"><div class="pv-cd-val" id="cds">17</div><div class="pv-cd-unit">seg</div></div>
+        </div>
+      </div>
+      <div class="pv-offer-grid">${(d.offers||[]).map(o=>`<div class="pv-offer-card${o.vip?' vip':''}">
+        <div class="pv-oc-label" style="color:${o.vip?'#F59E0B':'#444'}">${o.label||''}</div>
+        ${o.oldPrice?`<div class="pv-oc-old">${o.oldPrice}</div>`:''}
+        <div class="pv-oc-price">${o.price||''}</div>
+        <button class="pv-oc-btn" style="background:${o.vip?'#F59E0B':pa}">${o.cta||'Comprar'}</button>
+      </div>`).join('')}</div>
+      ${pvStep>0?`<button class="pv-btn-b" onclick="pvPrev()" style="width:100%;margin-top:4px">← Voltar</button>`:''}
+      ${integ.pixelId?`<div style="font-size:10px;color:#2a2a2a;text-align:center;margin-top:8px">→ Pixel: CompleteRegistration</div>`:''}
+    </div>`;
+    startCD();
+
+  } else if(s.type==='mentor'){
+    card.innerHTML=`<div class="pv-mentor">
+      <div class="pv-mentor-img" style="border:2px solid ${a}">${d.foto?`<img src="${d.foto}" style="width:100%;height:100%;object-fit:cover;border-radius:50%" onerror="this.outerHTML='👤'" />`:'👤'}</div>
+      <div style="font-size:16px;font-weight:700;color:#fff;margin-bottom:4px">${d.name||''}</div>
+      <div style="font-size:12px;color:#666;line-height:1.6;margin-bottom:14px">${d.bio||''}</div>
+      <div class="pv-stats">${(d.stats||[]).map(st=>`<div class="pv-stat"><div class="pv-stat-val">${st.val}</div><div class="pv-stat-label">${st.label}</div></div>`).join('')}</div>
+      ${d.quote?`<div class="pv-quote" style="border-left-color:${a}">"${d.quote}"</div>`:''}
+      ${navHtml()}
+    </div>`;
+
+  } else if(s.type==='image'){
+    card.innerHTML=`<div class="pv-image">
+      ${d.title?`<div style="font-size:14px;font-weight:700;color:#fff;margin-bottom:10px">${d.title}</div>`:''}
+      <div class="pv-img-holder">${d.url?`<img src="${d.url}" style="width:100%;height:100%;object-fit:cover" onerror="this.style.display='none'" />`:'<span style="color:#2a2a2a;font-size:12px">URL da imagem</span>'}</div>
+      ${d.caption?`<div style="font-size:12px;color:#555;line-height:1.5;margin-bottom:12px">${d.caption}</div>`:''}
+      ${navHtml()}
+    </div>`;
+
+  } else if(s.type==='inaction'){
+    card.innerHTML=`<div class="pv-inaction">
+      ${d.title?`<div style="font-size:14px;font-weight:700;color:#fff;margin-bottom:14px;line-height:1.4">${d.title}</div>`:''}
+      <div class="pv-ia-grid">
+        <div class="pv-ia-card"><div class="pv-ia-val">${d.weekly||'—'}</div><div class="pv-ia-label">Por semana</div></div>
+        <div class="pv-ia-card"><div class="pv-ia-val">${d.monthly||'—'}</div><div class="pv-ia-label">Por mês</div></div>
+        <div class="pv-ia-card"><div class="pv-ia-val">${d.quarterly||'—'}</div><div class="pv-ia-label">Por trimestre</div></div>
+      </div>
+      ${d.reframe?`<div class="pv-reframe">${d.reframe}</div>`:''}
+      ${navHtml()}
+    </div>`;
+  }
+}
+
+function startCD(){
+  if(cdInterval)clearInterval(cdInterval);
+  let t=8*3600+42*60+17;
+  cdInterval=setInterval(()=>{
+    if(t<=0){clearInterval(cdInterval);return;}t--;
+    const h=document.getElementById('cdh'),m=document.getElementById('cdm'),sec=document.getElementById('cds');
+    if(h)h.textContent=String(Math.floor(t/3600)).padStart(2,'0');
+    if(m)m.textContent=String(Math.floor((t%3600)/60)).padStart(2,'0');
+    if(sec)sec.textContent=String(t%60).padStart(2,'0');
+  },1000);
+}
+
+/* ── EXPORT JSON ── */
+function exportJSON(){
+  const blob=new Blob([JSON.stringify({steps,integ},null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='funil.json';a.click();
+}
+
+/* ── IMPORT JSON ── */
+function importJSON(){
+  const inp=document.createElement('input');inp.type='file';inp.accept='.json';
+  inp.onchange=e=>{
+    const file=e.target.files[0];if(!file)return;
+    const reader=new FileReader();
+    reader.onload=ev=>{
+      try{
+        const data=JSON.parse(ev.target.result);
+        if(data.steps)steps=data.steps;
+        if(data.integ)integ=data.integ;
+        activeStep=0;pvStep=0;
+        renderStepList();renderEditor();renderPreview();updateIntegStatus();
+        alert('Quiz importado com sucesso!');
+      }catch(err){alert('Erro ao importar JSON. Verifique o arquivo.');}
+    };
+    reader.readAsText(file);
+  };
+  inp.click();
+}
+
+/* ── EXPORT HTML (quiz final) ── */
+function exportHTML(){
+  const heroAcc=(steps.find(s=>s.type==='hero')?.data?.accent)||'#7F77DD';
+  const pixelCode=integ.pixelId?`<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','${integ.pixelId}');fbq('track','PageView');<\/script>`:'';
+
+  const html=`<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Funil Quiz</title>
+${pixelCode}
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#0d0d0d;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+:root{--acc:${heroAcc}}
+#app{width:100%;max-width:480px}
+.card{background:#161616;border-radius:16px;overflow:hidden;border:0.5px solid rgba(255,255,255,.08)}
+.hero-wrap{padding:32px 26px;text-align:center}
+.htag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:4px 14px;border-radius:20px;margin-bottom:16px}
+.hheadline{font-size:clamp(20px,5vw,28px);font-weight:800;line-height:1.25;color:#fff;margin-bottom:10px;white-space:pre-line}
+.hsub{font-size:14px;color:#888;line-height:1.7;margin-bottom:16px}
+.event-info{background:rgba(255,255,255,.03);border:0.5px solid rgba(255,255,255,.08);border-radius:10px;padding:12px 14px;margin-bottom:20px;text-align:left}
+.ei-row{display:flex;align-items:flex-start;gap:9px;padding:6px 0;font-size:13px;color:#aaa;border-bottom:0.5px solid rgba(255,255,255,.05)}
+.ei-row:last-child{border-bottom:none}
+.hcta{padding:13px 30px;border-radius:10px;font-size:15px;font-weight:700;border:none;cursor:pointer;font-family:inherit;color:#fff;background:var(--acc)}
+.hproof{margin-top:14px;font-size:12px;color:#444}
+.prog{height:3px;background:rgba(255,255,255,.06)}
+.pbar{height:100%;border-radius:2px;transition:width .3s;background:var(--acc)}
+.qwrap{padding:20px 26px}
+.qtext{font-size:15px;font-weight:700;color:#fff;margin-bottom:14px;line-height:1.4}
+.opt{display:block;width:100%;text-align:left;padding:11px 16px;margin-bottom:9px;border-radius:10px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);cursor:pointer;font-size:14px;font-family:inherit;color:#ccc;transition:all .15s}
+.opt:hover{border-color:var(--acc);background:rgba(127,119,221,.12);color:var(--acc)}
+.nav{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;padding-top:14px;border-top:0.5px solid rgba(255,255,255,.06)}
+.btn-m{padding:10px 20px;border-radius:9px;border:none;background:var(--acc);color:#fff;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit}
+.btn-b{padding:10px 14px;border-radius:9px;border:1px solid rgba(255,255,255,.1);background:none;color:#666;font-size:14px;cursor:pointer;font-family:inherit}
+.vsl-wrap{padding:18px 24px}
+.vsl-frame{width:100%;aspect-ratio:16/9;border-radius:10px;background:#111;overflow:hidden;margin-bottom:12px;display:flex;align-items:center;justify-content:center}
+.vsl-frame iframe{width:100%;height:100%;border:none}
+.proof-wrap{padding:18px 24px}
+.proof-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.proof-card{background:#1a1a1a;border-radius:8px;overflow:hidden;border:0.5px solid rgba(255,255,255,.06)}
+.proof-img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+.proof-img-ph{width:100%;aspect-ratio:4/3;background:#222;display:flex;align-items:center;justify-content:center;font-size:11px;color:#333}
+.proof-leg{padding:6px 8px;font-size:11px;color:#555}
+.copy-wrap{padding:18px 24px}
+.checklist{list-style:none;margin-bottom:14px}
+.checklist li{padding:7px 0;font-size:13px;color:#aaa;border-bottom:0.5px solid rgba(255,255,255,.05);display:flex;align-items:center;gap:10px}
+.checklist li:before{content:'';width:16px;height:16px;border-radius:50%;background:rgba(99,153,34,.18);border:1.5px solid #639922;flex-shrink:0}
+.lead-wrap{padding:18px 24px}
+.field{margin-bottom:13px}
+.field label{font-size:12px;color:#555;display:block;margin-bottom:4px;font-weight:600}
+.field input{width:100%;padding:11px 14px;border:1px solid rgba(255,255,255,.1);border-radius:9px;background:rgba(255,255,255,.04);font-size:14px;color:#ccc;font-family:inherit;outline:none}
+.field input:focus{border-color:var(--acc)}
+.pitch-wrap{padding:18px 24px}
+.urgency{padding:10px 14px;border-radius:8px;font-size:13px;font-weight:700;text-align:center;margin-bottom:13px}
+.countdown{background:#1a1a1a;border-radius:10px;padding:16px;text-align:center;margin-bottom:13px;border:0.5px solid rgba(255,255,255,.06)}
+.cd-label{font-size:10px;color:#444;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}
+.cd-nums{display:flex;justify-content:center;gap:16px}
+.cd-num{text-align:center}
+.cd-val{font-size:26px;font-weight:800;color:#fff}
+.cd-unit{font-size:9px;color:#444;text-transform:uppercase}
+.offer-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.offer-card{background:#1a1a1a;border-radius:10px;padding:14px;border:1px solid rgba(255,255,255,.08);text-align:center}
+.offer-card.vip{border-color:#F59E0B;background:#120e00}
+.oc-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px}
+.oc-old{font-size:12px;text-decoration:line-through;color:#444;margin-bottom:2px}
+.oc-price{font-size:24px;font-weight:800;color:#fff;margin-bottom:10px}
+.oc-btn{width:100%;padding:10px;border-radius:9px;border:none;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;color:#fff}
+.mentor-wrap{padding:18px 24px;text-align:center}
+.mentor-img{width:88px;height:88px;border-radius:50%;object-fit:cover;border:2.5px solid var(--acc);margin:0 auto 12px;display:block}
+.mentor-img-ph{width:88px;height:88px;border-radius:50%;background:#1a1a1a;border:2.5px solid var(--acc);display:flex;align-items:center;justify-content:center;font-size:32px;margin:0 auto 12px}
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+.stat-card{background:#1a1a1a;border-radius:8px;padding:12px;border:0.5px solid rgba(255,255,255,.05);text-align:center}
+.stat-val{font-size:18px;font-weight:800;color:#fff}
+.stat-label{font-size:11px;color:#444;margin-top:2px}
+.quote-box{background:#1a1a1a;border-left:3px solid var(--acc);border-radius:0 8px 8px 0;padding:12px 16px;font-size:13px;color:#888;font-style:italic;line-height:1.65;text-align:left}
+.image-wrap{padding:18px 24px}
+.image-full{width:100%;border-radius:10px;display:block;margin-bottom:10px}
+.image-ph{width:100%;aspect-ratio:16/9;background:#1a1a1a;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#333;font-size:13px;margin-bottom:10px}
+.ia-wrap{padding:18px 24px}
+.ia-title{font-size:15px;font-weight:700;color:#fff;margin-bottom:14px;line-height:1.4}
+.ia-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.ia-card{background:#1a1a1a;border-radius:8px;padding:12px;text-align:center;border:0.5px solid rgba(255,255,255,.05)}
+.ia-val{font-size:18px;font-weight:800;color:#E24B4A}
+.ia-label{font-size:11px;color:#444;margin-top:2px}
+.reframe{background:rgba(127,119,221,.08);border:0.5px solid rgba(127,119,221,.25);border-radius:8px;padding:12px;font-size:13px;color:#a09de8;line-height:1.6}
+@media(max-width:480px){body{padding:0;align-items:flex-start}#app{padding:0}.card{border-radius:0;min-height:100vh}}
+</style>
+</head>
+<body>
+<div id="app"><div class="card" id="card"></div></div>
+<script>
+const STEPS=${JSON.stringify(steps)};
+const INTEG=${JSON.stringify(integ)};
+let cur=0,leadData={};
+function getAcc(){return STEPS.find(s=>s.type==='hero')?.data?.accent||'#7F77DD';}
+function getUtm(){const p=new URLSearchParams(window.location.search);const k=['utm_source','utm_medium','utm_campaign','utm_content','utm_term'];const r={};k.forEach(x=>{if(p.get(x))r[x]=p.get(x);});return r;}
+async function sendWebhook(ld,rn){if(!INTEG.webhookUrl)return;const pl={};if(INTEG.webhookData.lead)pl.lead=ld;if(INTEG.webhookData.result)pl.resultado=rn;if(INTEG.webhookData.utm)pl.utm=getUtm();pl.timestamp=new Date().toISOString();try{await fetch(INTEG.webhookUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(pl)});}catch(e){}}
+function go(d){const n=cur+d;if(n>=0&&n<STEPS.length){cur=n;render();window.scrollTo({top:0,behavior:'smooth'});}}
+function navHtml(){const a=getAcc();return \`<div class="nav">\${cur>0?'<button class="btn-b" onclick="go(-1)">← Voltar</button>':''}\${cur<STEPS.length-1?'<button class="btn-m" onclick="go(1)">Avançar →</button>':''}</div>\`;}
+function render(){
+  const card=document.getElementById('card');const s=STEPS[cur];const d=s.data;const a=getAcc();
+  document.documentElement.style.setProperty('--acc',a);
+  if(s.type==='hero'){
+    const pa=d.accent||a;
+    const ei=d.showEvent&&(d.eventDate||d.eventLocal||d.eventVagas||d.eventDuration)?\`<div class="event-info">\${d.eventDate?'<div class="ei-row"><span style="font-size:14px;flex-shrink:0">📅</span><span>'+d.eventDate+'</span></div>':''}\${d.eventLocal?'<div class="ei-row"><span style="font-size:14px;flex-shrink:0">📍</span><span>'+d.eventLocal+'</span></div>':''}\${d.eventVagas?'<div class="ei-row"><span style="font-size:14px;flex-shrink:0">🎯</span><span>'+d.eventVagas+'</span></div>':''}\${d.eventDuration?'<div class="ei-row"><span style="font-size:14px;flex-shrink:0">⏱️</span><span>'+d.eventDuration+'</span></div>':''}</div>\`:'';
+    card.innerHTML=\`<div class="hero-wrap">\${d.tag?'<span class="htag" style="background:'+pa+'22;color:'+pa+';border:1px solid '+pa+'44">'+d.tag+'</span>':''}<div class="hheadline">\${(d.headline||'').replace(/\\n/g,'<br>')}</div><div class="hsub">\${d.sub||''}</div>\${ei}<button class="hcta" style="background:\${pa}" onclick="go(1)">\${d.cta||'Começar →'}</button>\${d.proof?'<div class="hproof">'+d.proof+'</div>':''}</div>\`;
+  }else if(s.type==='question'){
+    const total=STEPS.length;card.innerHTML=\`<div class="prog"><div class="pbar" style="width:\${Math.round((cur+1)/total*100)}%"></div></div><div class="qwrap"><div class="qtext">\${d.question||''}</div>\${(d.options||[]).map(o=>'<button class="opt" onclick="go(1)">'+o+'</button>').join('')}\${navHtml()}</div>\`;
+  }else if(s.type==='vsl'){
+    card.innerHTML=\`<div class="vsl-wrap"><div class="vsl-frame">\${d.url?'<iframe src="'+d.url+'" allow="autoplay;fullscreen"></iframe>':'<div style="color:#222;font-size:48px">▶</div>'}</div>\${d.title?'<div style="font-size:15px;font-weight:700;color:#fff;margin-bottom:6px">'+d.title+'</div>':''}\${d.desc?'<div style="font-size:13px;color:#666;line-height:1.6;margin-bottom:14px">'+d.desc+'</div>':''}\${navHtml()}</div>\`;
+  }else if(s.type==='proof'){
+    card.innerHTML=\`<div class="proof-wrap">\${d.title?'<div style="font-size:15px;font-weight:700;color:#fff;margin-bottom:14px">'+d.title+'</div>':''}<div class="proof-grid">\${(d.proofs||[]).map(p=>'<div class="proof-card">'+(p.url?'<img class="proof-img" src="'+p.url+'" onerror="this.outerHTML=\\\'<div class=proof-img-ph>imagem</div>\\\'" />':'<div class="proof-img-ph">imagem</div>')+(p.leg?'<div class="proof-leg">'+p.leg+'</div>':'')+'</div>').join('')}</div>\${navHtml()}</div>\`;
+  }else if(s.type==='copy'){
+    card.innerHTML=\`<div class="copy-wrap">\${d.title?'<div style="font-size:16px;font-weight:700;color:#fff;margin-bottom:10px;line-height:1.4">'+d.title+'</div>':''}\${d.body?'<div style="font-size:13px;color:#777;line-height:1.7;margin-bottom:14px">'+d.body+'</div>':''}\${d.checklist?.length?'<ul class="checklist">'+d.checklist.map(c=>'<li>'+c+'</li>').join('')+'</ul>':''}\${navHtml()}</div>\`;
+  }else if(s.type==='capture'){
+    card.innerHTML=\`<div class="lead-wrap"><div style="font-size:16px;font-weight:700;color:#fff;margin-bottom:4px">\${d.title||''}</div><div style="font-size:13px;color:#555;margin-bottom:16px">\${d.sub||''}</div>\${d.fields?.name?'<div class="field"><label>Nome completo</label><input type="text" id="fn" placeholder="Seu nome completo"></div>':''}\${d.fields?.whatsapp?'<div class="field"><label>WhatsApp</label><input type="tel" id="fw" placeholder="(11) 9 0000-0000"></div>':''}\${d.fields?.email?'<div class="field"><label>E-mail</label><input type="email" id="fe" placeholder="seu@email.com"></div>':''}\${d.fields?.instagram?'<div class="field"><label>Instagram</label><input type="text" id="fi" placeholder="@usuario"></div>':''}<button class="btn-m" style="width:100%;margin-top:6px" onclick="submitLead()">Ver meu resultado →</button></div>\`;
+  }else if(s.type==='pitch'){
+    const pa=d.accent||a;card.innerHTML=\`<div class="pitch-wrap">\${d.urgency?'<div class="urgency" style="background:'+pa+'22;color:'+pa+';border:0.5px solid '+pa+'44">'+d.urgency+'</div>':''}<div class="countdown"><div class="cd-label">Oferta expira em</div><div class="cd-nums"><div class="cd-num"><div class="cd-val" id="cdh">08</div><div class="cd-unit">horas</div></div><div class="cd-num"><div class="cd-val" id="cdm">42</div><div class="cd-unit">min</div></div><div class="cd-num"><div class="cd-val" id="cds">17</div><div class="cd-unit">seg</div></div></div></div><div class="offer-grid">\${(d.offers||[]).map(o=>'<div class="offer-card'+(o.vip?' vip':'')+'"><div class="oc-label" style="color:'+(o.vip?'#F59E0B':'#555')+'">'+o.label+'</div>'+(o.oldPrice?'<div class="oc-old">'+o.oldPrice+'</div>':'')+'<div class="oc-price">'+o.price+'</div><button class="oc-btn" style="background:'+(o.vip?'#F59E0B':pa)+'" onclick="'+(o.url?'window.open(\\\''+o.url+'\\\',\\\'_blank\\\')':'')+'">'+(o.cta||'Comprar')+'</button></div>').join('')}</div>\${cur>0?'<button class="btn-b" onclick="go(-1)" style="width:100%;margin-top:4px">← Voltar</button>':''}</div>\`;
+    startCD();${integ.pixelId?"if(window.fbq)fbq('track','CompleteRegistration');":""}
+    if(INTEG.webhookOn.result)sendWebhook(leadData,'pitch');
+  }else if(s.type==='mentor'){
+    card.innerHTML=\`<div class="mentor-wrap">\${d.foto?'<img class="mentor-img" src="'+d.foto+'" onerror="this.outerHTML=\\\'<div class=mentor-img-ph>👤</div>\\\'"/>':'<div class="mentor-img-ph">👤</div>'}<div style="font-size:18px;font-weight:700;color:#fff;margin-bottom:5px">\${d.name||''}</div><div style="font-size:13px;color:#666;line-height:1.65;margin-bottom:16px">\${d.bio||''}</div><div class="stats-grid">\${(d.stats||[]).map(st=>'<div class="stat-card"><div class="stat-val">'+st.val+'</div><div class="stat-label">'+st.label+'</div></div>').join('')}</div>\${d.quote?'<div class="quote-box">"'+d.quote+'"</div>':''}\${navHtml()}</div>\`;
+  }else if(s.type==='image'){
+    card.innerHTML=\`<div class="image-wrap">\${d.title?'<div style="font-size:15px;font-weight:700;color:#fff;margin-bottom:10px">'+d.title+'</div>':''}\${d.url?'<img class="image-full" src="'+d.url+'" onerror="this.outerHTML=\\\'<div class=image-ph>imagem não encontrada</div>\\\'"/>':'<div class="image-ph">URL da imagem</div>'}\${d.caption?'<div style="font-size:13px;color:#555;line-height:1.5;margin-bottom:12px">'+d.caption+'</div>':''}\${navHtml()}</div>\`;
+  }else if(s.type==='inaction'){
+    card.innerHTML=\`<div class="ia-wrap">\${d.title?'<div class="ia-title">'+d.title+'</div>':''}<div class="ia-grid"><div class="ia-card"><div class="ia-val">\${d.weekly||'—'}</div><div class="ia-label">Por semana</div></div><div class="ia-card"><div class="ia-val">\${d.monthly||'—'}</div><div class="ia-label">Por mês</div></div><div class="ia-card"><div class="ia-val">\${d.quarterly||'—'}</div><div class="ia-label">Por trimestre</div></div></div>\${d.reframe?'<div class="reframe">'+d.reframe+'</div>':''}\${navHtml()}</div>\`;
+  }
+}
+function submitLead(){
+  const ld={};
+  const fn=document.getElementById('fn');if(fn)ld.nome=fn.value;
+  const fw=document.getElementById('fw');if(fw)ld.whatsapp=fw.value;
+  const fe=document.getElementById('fe');if(fe)ld.email=fe.value;
+  const fi=document.getElementById('fi');if(fi)ld.instagram=fi.value;
+  leadData=ld;
+  ${integ.pixelId?"if(window.fbq)fbq('track','Lead');":""}
+  if(INTEG.webhookOn.lead)sendWebhook(ld,'');
+  go(1);
+}
+let cdI=null;
+function startCD(){if(cdI)clearInterval(cdI);let t=8*3600+42*60+17;cdI=setInterval(()=>{if(t<=0){clearInterval(cdI);return;}t--;const h=document.getElementById('cdh'),m=document.getElementById('cdm'),s=document.getElementById('cds');if(h)h.textContent=String(Math.floor(t/3600)).padStart(2,'0');if(m)m.textContent=String(Math.floor((t%3600)/60)).padStart(2,'0');if(s)s.textContent=String(t%60).padStart(2,'0');},1000);}
+render();
+<\/script>
+</body></html>`;
+
+  const blob=new Blob([html],{type:'text/html'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='funil-quiz.html';a.click();
+}
+
+/* ── INIT ── */
+renderStepList();
+renderEditor();
+renderPreview();
+updateIntegStatus();
+</script>
+</body>
+</html>
